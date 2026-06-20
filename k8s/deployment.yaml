@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spec-decode-server
+  labels:
+    app: spec-decode-server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: spec-decode-server
+  template:
+    metadata:
+      labels:
+        app: spec-decode-server
+    spec:
+      containers:
+        - name: spec-decode-server
+          image: ghcr.io/REPLACE_ME/spec-decode-serving:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: TARGET_MODEL
+              value: "gpt2-medium"
+            - name: DRAFT_MODEL
+              value: "gpt2"
+            - name: DRAFT_K
+              value: "4"
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
+            initialDelaySeconds: 45
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 60
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spec-decode-server
+spec:
+  selector:
+    app: spec-decode-server
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: ClusterIP
